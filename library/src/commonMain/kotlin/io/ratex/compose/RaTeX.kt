@@ -2,10 +2,11 @@ package io.ratex.compose
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
@@ -27,32 +29,56 @@ import io.ratex.measure
 import kotlin.math.ceil
 
 /**
+ * CompositionLocal containing the preferred default color for RaTeX formulas.
+ *
+ * When [RaTeX], [rememberRaTeXDisplayList], or [rememberBlockingRaTeXDisplayList] receives
+ * [Color.Unspecified] (the default), it uses this value and falls back to [Color.Black] if this
+ * local is also [Color.Unspecified].
+ *
+ * Applications using a design system (such as Material 3 or Material 2) can bridge their theme's
+ * content color by providing this local:
+ * ```kotlin
+ * CompositionLocalProvider(LocalRaTeXContentColor provides LocalContentColor.current) {
+ *     RaTeX(latex = """E = mc^2""")
+ * }
+ * ```
+ */
+val LocalRaTeXContentColor: ProvidableCompositionLocal<Color> = compositionLocalOf { Color.Black }
+
+@Composable
+internal fun resolveRaTeXColor(color: Color): Color =
+    color.takeOrElse { LocalRaTeXContentColor.current.takeOrElse { Color.Black } }
+
+/**
  * Remembers an asynchronous LaTeX parse operation for the current composition.
  *
  * The returned [State] is initially `null` while fonts are loaded and parsing is pending, then
  * contains either the parsed [DisplayList] or the failure. The result is retained at this call
- * position and parsing restarts whenever [latex], [displayMode], or [color] changes. This is a
- * composition-scoped cache; persist a successful display list elsewhere if it must outlive the
- * composition.
+ * position and parsing restarts whenever [latex], [displayMode], or the resolved [color] changes.
+ * This is a composition-scoped cache; persist a successful display list elsewhere if it must
+ * outlive the composition.
  *
  * Browser applications must initialize RaTeX WASM before calling this API. Errors are captured in
  * the returned [Result] instead of being thrown from composition.
  *
  * @param latex The LaTeX formula source.
  * @param displayMode `true` for display/block math style, or `false` for inline/text math style.
- * @param color The color embedded in the parsed drawing commands. Defaults to the current
- * [LocalContentColor].
+ * @param color The color embedded in the parsed drawing commands. Defaults to [Color.Unspecified],
+ * which resolves to [LocalRaTeXContentColor] and falls back to [Color.Black].
  * @return Observable parse state: `null` while pending, then a success or failure result.
  */
 @Composable
 fun rememberRaTeXDisplayList(
     latex: String,
     displayMode: Boolean = true,
-    color: Color = LocalContentColor.current,
-): State<Result<DisplayList>?> = produceState(initialValue = null, latex, displayMode, color) {
-    value = runCatching {
-        RaTeXFontLoader.ensureLoaded()
-        RaTeXEngine.parse(latex, displayMode, color)
+    color: Color = Color.Unspecified,
+): State<Result<DisplayList>?> {
+    val resolvedColor = resolveRaTeXColor(color)
+    return produceState(initialValue = null, latex, displayMode, resolvedColor) {
+        value = runCatching {
+            RaTeXFontLoader.ensureLoaded()
+            RaTeXEngine.parse(latex, displayMode, resolvedColor)
+        }
     }
 }
 
@@ -60,10 +86,11 @@ fun rememberRaTeXDisplayList(
  * Remembers a synchronous LaTeX parse result for the current composition.
  *
  * Font loading and parsing block the current composition the first time this call is evaluated for
- * a set of inputs. The [Result] is reused until [latex], [displayMode], or [color] changes. This
- * helper is commonly used with [androidx.compose.material3.Text]'s `inlineContent`, where constructing `InlineTextContent`
- * requires immediate formula metrics to size its placeholder. Prefer [rememberRaTeXDisplayList]
- * for ordinary rendering.
+ * a set of inputs. The [Result] is reused until [latex], [displayMode], or the resolved [color]
+ * changes. This helper is commonly used with [androidx.compose.foundation.text.BasicText]'s (or
+ * Material `Text`'s) `inlineContent`, where constructing `InlineTextContent` requires immediate
+ * formula metrics to size its placeholder. Prefer [rememberRaTeXDisplayList] for ordinary
+ * rendering.
  *
  * Browser targets cannot initialize Compose resources or RaTeX WASM synchronously, so this helper
  * is usable there only after asynchronous initialization has completed. Parsing and font-loading
@@ -71,8 +98,8 @@ fun rememberRaTeXDisplayList(
  *
  * @param latex The LaTeX formula source.
  * @param displayMode `true` for display/block math style, or `false` for inline/text math style.
- * @param color The color embedded in the parsed drawing commands. Defaults to the current
- * [LocalContentColor].
+ * @param color The color embedded in the parsed drawing commands. Defaults to [Color.Unspecified],
+ * which resolves to [LocalRaTeXContentColor] and falls back to [Color.Black].
  * @return A cached success containing the display list, or a failure describing why it could not
  * be produced.
  */
@@ -80,12 +107,13 @@ fun rememberRaTeXDisplayList(
 fun rememberBlockingRaTeXDisplayList(
     latex: String,
     displayMode: Boolean = true,
-    color: Color = LocalContentColor.current,
+    color: Color = Color.Unspecified,
 ): Result<DisplayList?> {
-    return remember(latex, displayMode, color) {
+    val resolvedColor = resolveRaTeXColor(color)
+    return remember(latex, displayMode, resolvedColor) {
         runCatching {
             ensureRaTeXFontsLoadedBlocking()
-            RaTeXEngine.parseBlocking(latex, displayMode, color)
+            RaTeXEngine.parseBlocking(latex, displayMode, resolvedColor)
         }
     }
 }
@@ -104,7 +132,8 @@ fun rememberBlockingRaTeXDisplayList(
  * formula's math style.
  * @param displayMode `true` for display/block math style, or `false` for inline/text math style.
  * This controls TeX layout; it does not itself place the composable in a block or text line.
- * @param color Formula color. Defaults to the current [LocalContentColor].
+ * @param color Formula color. Defaults to [Color.Unspecified], which resolves to
+ * [LocalRaTeXContentColor] and falls back to [Color.Black].
  */
 @Composable
 fun RaTeX(
@@ -112,7 +141,7 @@ fun RaTeX(
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 28.sp,
     displayMode: Boolean = true,
-    color: Color = LocalContentColor.current,
+    color: Color = Color.Unspecified,
 ) {
     val parseResult by rememberRaTeXDisplayList(
         latex = latex,

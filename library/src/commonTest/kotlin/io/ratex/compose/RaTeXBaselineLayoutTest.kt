@@ -1,7 +1,7 @@
 package io.ratex.compose
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.AlignmentLine
@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import io.ratex.DisplayItem
@@ -73,9 +74,9 @@ class RaTeXBaselineLayoutTest {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1f)) {
                 Row {
-                    Text(
+                    BasicText(
                         text = "The value ",
-                        fontSize = 10.sp,
+                        style = TextStyle(fontSize = 10.sp),
                         modifier = Modifier
                             .alignByBaseline()
                             .onPlaced { beforeTextBaselineY = it.absoluteFirstBaselineY() },
@@ -87,9 +88,9 @@ class RaTeXBaselineLayoutTest {
                             .alignByBaseline()
                             .onPlaced { formulaBaselineY = it.absoluteFirstBaselineY() },
                     )
-                    Text(
+                    BasicText(
                         text = " is important",
-                        fontSize = 10.sp,
+                        style = TextStyle(fontSize = 10.sp),
                         modifier = Modifier
                             .alignByBaseline()
                             .onPlaced { afterTextBaselineY = it.absoluteFirstBaselineY() },

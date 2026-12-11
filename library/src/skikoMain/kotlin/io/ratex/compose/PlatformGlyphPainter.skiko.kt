@@ -2,7 +2,7 @@ package io.ratex.compose
 
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.graphics.toArgb
 import io.ratex.DisplayItem
 import io.ratex.RaTeXFontLoader
@@ -31,7 +31,7 @@ internal actual fun DrawScope.drawPlatformGlyph(
     }
     drawIntoCanvas { canvas ->
         textPaint.color = glyph.color.composeColor.toArgb()
-        canvas.nativeCanvas.drawString(
+        canvas.skiaCanvas.drawString(
             text,
             glyph.x.em(fontSizePx),
             glyph.y.em(fontSizePx),

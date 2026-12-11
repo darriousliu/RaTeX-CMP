@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.ratex.compose.LocalRaTeXContentColor
 import io.ratex.compose.RaTeX
 import io.ratex.compose.rememberBlockingRaTeXDisplayList
 import io.ratex.measure
@@ -441,19 +443,21 @@ private fun ShowcaseCard() {
     }
 
     Card {
-        Column(
-            modifier = Modifier.padding(16.dp),
-        ) {
-            VersionFilterDropdown(
-                selectedVersion = selectedVersion,
-                onVersionSelected = { selectedVersion = it },
-            )
+        CompositionLocalProvider(LocalRaTeXContentColor provides LocalContentColor.current) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+            ) {
+                VersionFilterDropdown(
+                    selectedVersion = selectedVersion,
+                    onVersionSelected = { selectedVersion = it },
+                )
 
-            visibleSamples.forEach { sample ->
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-                Label(sample.label)
-                Spacer(modifier = Modifier.height(8.dp))
-                ShowcaseSampleContent(sample.content)
+                visibleSamples.forEach { sample ->
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                    Label(sample.label)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ShowcaseSampleContent(sample.content)
+                }
             }
         }
     }
@@ -683,7 +687,7 @@ private fun BlockFormula(
                 latex = latex,
                 fontSize = fontSize,
                 displayMode = true,
-                color = color ?: LocalContentColor.current,
+                color = color ?: Color.Unspecified,
             )
         }
     }
