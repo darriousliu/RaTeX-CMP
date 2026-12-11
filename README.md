@@ -62,10 +62,10 @@ repositories {
 
 ### 2. Add the dependency
 
-Use [RaTeX-CMP 0.1.16](docs/releases/0.1.16.md) for the KMP library and any JVM Desktop native runtime dependencies.
+Use [RaTeX-CMP 0.1.16.1](docs/releases/0.1.16.1.md) for the KMP library and any JVM Desktop native runtime dependencies.
 
 ```kotlin
-implementation("io.github.darriousliu:ratex:0.1.16")
+implementation("io.github.darriousliu:ratex:0.1.16.1")
 ```
 
 In a Kotlin Multiplatform project, you would typically add it to `commonMain`:
@@ -74,7 +74,7 @@ In a Kotlin Multiplatform project, you would typically add it to `commonMain`:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.darriousliu:ratex:0.1.16")
+            implementation("io.github.darriousliu:ratex:0.1.16.1")
         }
     }
 }
@@ -86,8 +86,8 @@ If you want to run on JVM Desktop, you also need to add the native runtime depen
 kotlin {
     sourceSets {
         jvmMain.dependencies {
-            implementation("io.github.darriousliu:ratex:0.1.16")
-            runtimeOnly("io.github.darriousliu:ratex-native-darwin-aarch64:0.1.16")
+            implementation("io.github.darriousliu:ratex:0.1.16.1")
+            runtimeOnly("io.github.darriousliu:ratex-native-darwin-aarch64:0.1.16.1")
         }
     }
 }
@@ -138,7 +138,20 @@ RaTeX(
 )
 ```
 
-If you want the formula color to follow the current Material text color, you can omit `color` and the composable will use `LocalContentColor.current`.
+When `color` is omitted (or `Color.Unspecified`), `RaTeX`, `rememberRaTeXDisplayList`, and `rememberBlockingRaTeXDisplayList` resolve the formula color from `LocalRaTeXContentColor.current` and fall back to `Color.Black`.
+
+`RaTeX-CMP` depends on Compose Foundation only and does not pull in Material 3. If your app uses Material 3, Material 2, or a custom design system and you want formulas to follow the current theme content color automatically, bridge `LocalRaTeXContentColor` inside your theme or surface:
+
+```kotlin
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import io.ratex.compose.LocalRaTeXContentColor
+import io.ratex.compose.RaTeX
+
+CompositionLocalProvider(LocalRaTeXContentColor provides LocalContentColor.current) {
+    RaTeX(latex = """e^{i\pi}+1=0""")
+}
+```
 
 #### 3.2 Reuse parsed results
 

@@ -64,10 +64,10 @@ repositories {
 
 ### 2. 引入依赖
 
-KMP 主库和 JVM Desktop 原生运行时依赖统一使用 [RaTeX-CMP 0.1.16](docs/releases/0.1.16.md)。
+KMP 主库和 JVM Desktop 原生运行时依赖统一使用 [RaTeX-CMP 0.1.16.1](docs/releases/0.1.16.1.md)。
 
 ```kotlin
-implementation("io.github.darriousliu:ratex:0.1.16")
+implementation("io.github.darriousliu:ratex:0.1.16.1")
 ```
 
 在 Kotlin Multiplatform 项目中，通常添加到 `commonMain`：
@@ -76,7 +76,7 @@ implementation("io.github.darriousliu:ratex:0.1.16")
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.darriousliu:ratex:0.1.16")
+            implementation("io.github.darriousliu:ratex:0.1.16.1")
         }
     }
 }
@@ -88,8 +88,8 @@ kotlin {
 kotlin {
     sourceSets {
         jvmMain.dependencies {
-            implementation("io.github.darriousliu:ratex:0.1.16")
-            runtimeOnly("io.github.darriousliu:ratex-native-darwin-aarch64:0.1.16")
+            implementation("io.github.darriousliu:ratex:0.1.16.1")
+            runtimeOnly("io.github.darriousliu:ratex-native-darwin-aarch64:0.1.16.1")
         }
     }
 }
@@ -140,7 +140,20 @@ RaTeX(
 )
 ```
 
-如果你希望颜色跟随当前 Material 主题文本色，也可以直接省略 `color` 参数，组件默认会读取 `LocalContentColor.current`。
+省略 `color`（或传入 `Color.Unspecified`）时，`RaTeX`、`rememberRaTeXDisplayList` 和 `rememberBlockingRaTeXDisplayList` 会优先读取 `LocalRaTeXContentColor.current`，若仍未指定则回退为 `Color.Black`。
+
+`RaTeX-CMP` 仅依赖 Compose Foundation，不再引入 Material 3 依赖。如果你的应用使用 Material 3、Material 2 或自定义设计系统，并希望公式默认跟随当前主题内容色，可以在主题或容器内提供 `LocalRaTeXContentColor`：
+
+```kotlin
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import io.ratex.compose.LocalRaTeXContentColor
+import io.ratex.compose.RaTeX
+
+CompositionLocalProvider(LocalRaTeXContentColor provides LocalContentColor.current) {
+    RaTeX(latex = """e^{i\pi}+1=0""")
+}
+```
 
 #### 3.2 复用解析结果
 
